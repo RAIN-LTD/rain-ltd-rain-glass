@@ -32,7 +32,7 @@
     return 1 + swell * 0.75 + pulse * 0.45;
   }
   function slantAt(t) {
-    return 0.16 + 0.10 * Math.sin(t * 0.45) + 0.05 * Math.sin(t * 1.7 + 1.3);
+    return 0.07 + 0.04 * Math.sin(t * 0.45) + 0.02 * Math.sin(t * 1.7 + 1.3);
   }
 
   /* ---- field builder (only on first load / real width change) ---- */

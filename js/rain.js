@@ -3,13 +3,13 @@
    1. Dense slanted rain lines outside the pane (blurred, low contrast).
    2. A water film: large soft patches of water slowly sheeting down,
       thickness drifting, so the pane looks flooded in places.
-   3. Rivulets: wide channels (6-18px) rushing from the top with bright
+   3. Fine water traces (2.5-6px) sheeting down the glass with bright
       edges and moving internal texture; gusts periodically speed the
-      whole pane up and swing the wind slant.
+      whole pane up and swing the wind slant. No large drops fall
+      vertically: the falling rain is the slanted lines outside.
    4. Impact splashes: drops constantly hitting the glass, expanding
       rings with tiny satellite beads.
-   5. Still beads sitting in the film, plus heavy runners that merge
-      and race down leaving a clear track.
+   5. Still beads sitting in the film.
    Sprite-based drawing, DPR capped, paused when hidden, one static
    frame under reduced motion.
 
@@ -26,7 +26,7 @@
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   var W = 0, H = 0;
-  var drops = [], runners = [], rivulets = [], splashes = [], outside = [], film = [];
+  var drops = [], rivulets = [], splashes = [], outside = [], film = [];
   var raf = null, last = 0, elapsed = 0;
 
   function rand(a, b) { return a + Math.random() * (b - a); }
@@ -40,7 +40,7 @@
     return 1 + swell * 0.75 + pulse * 0.45;
   }
   function slantAt(t) {
-    return 0.10 + 0.10 * Math.sin(t * 0.45) + 0.05 * Math.sin(t * 1.7 + 1.3);
+    return 0.16 + 0.10 * Math.sin(t * 0.45) + 0.05 * Math.sin(t * 1.7 + 1.3);
   }
 
   /* ---- sprites ---- */
@@ -121,9 +121,9 @@
     rivulets.push({
       x: rand(6, W - 6),
       y: anywhere ? rand(-H * 0.3, H * 0.6) : rand(-260, -40),
-      len: rand(180, 460),
-      w: rand(6, 18),
-      v: rand(340, 760),
+      len: rand(140, 340),
+      w: rand(2.5, 6),
+      v: rand(260, 560),
       wobble: rand(0, Math.PI * 2),
       tex: rand(0, 100) /* internal texture offset */
     });
@@ -136,33 +136,19 @@
 
   function makeOutside() {
     outside = [];
-    var n = clamp(Math.round(W / 3.2), 130, 320);
+    var n = clamp(Math.round(W / 2.1), 190, 470);
     for (var i = 0; i < n; i++) {
       outside.push({
         x: rand(-80, W), y: rand(-H, H),
-        len: rand(60, 150), v: rand(850, 1500),
-        a: rand(0.06, 0.17), w: rand(1, 2.4)
+        len: rand(80, 200), v: rand(1050, 1850),
+        a: rand(0.08, 0.23), w: rand(1, 2.8)
       });
     }
   }
 
-  function spawnRunner(anywhere) {
-    if (runners.length >= 20) return;
-    var big = Math.random() < 0.25;
-    runners.push({
-      x: rand(10, W - 10),
-      y: anywhere ? rand(0, H * 0.7) : rand(-40, H * 0.3),
-      r: big ? rand(5.5, 7.5) : rand(3.6, 5.6),
-      v: big ? rand(320, 520) : rand(150, 300),
-      wobble: rand(0, Math.PI * 2),
-      trail: [], life: 0, maxLife: rand(5, 12)
-    });
-  }
-
   function buildField() {
     makeDrops(); makeFilm(); makeRivulets(); makeOutside();
-    runners = []; splashes = [];
-    for (var k = 0; k < 14; k++) spawnRunner(true);
+    splashes = [];
   }
 
   /* ---- layers ---- */
@@ -245,9 +231,6 @@
       }
       ctx.stroke();
 
-      /* heavy head drop leading the channel */
-      drawDrop(r.x, headY, r.w * 0.62, 0.95);
-
       if (tailY > H + 20) {
         rivulets.splice(i, 1);
         spawnRivulet(false);
@@ -282,36 +265,6 @@
     }
   }
 
-  function drawRunners(dt, gust) {
-    if (Math.random() < dt * 4) spawnRunner(false);
-    for (var i = runners.length - 1; i >= 0; i--) {
-      var r = runners[i];
-      r.life += dt;
-      var pulse = 0.7 + 0.3 * Math.sin(r.life * 3.4 + r.wobble);
-      r.y += r.v * pulse * gust * dt;
-      r.x += Math.sin(r.life * 3.1 + r.wobble) * 6 * dt;
-      for (var k = drops.length - 1; k >= 0; k--) {
-        var d = drops[k];
-        if (Math.abs(d.x - r.x) < r.r + d.r && Math.abs(d.y - r.y) < r.r + d.r) {
-          drops.splice(k, 1);
-          if (r.r < 8.5) r.r += 0.08;
-          r.v = Math.min(560, r.v * 1.015);
-        }
-      }
-      r.trail.push({ x: r.x, y: r.y });
-      if (r.trail.length > 110) r.trail.shift();
-      for (var j = 0; j < r.trail.length; j++) {
-        var p = r.trail[j], f = j / r.trail.length;
-        drawDrop(p.x, p.y, r.r * (0.5 + 0.62 * f), 0.8 * f);
-      }
-      drawDrop(r.x, r.y, r.r, 1);
-      if (Math.random() < dt * 2 && drops.length < 1600) {
-        drops.push({ x: r.x + rand(-3, 3), y: r.y - rand(8, 44), r: rand(1.3, 2.8), a: rand(0.7, 1) });
-      }
-      if (r.y > H + 30 || r.life > r.maxLife) runners.splice(i, 1);
-    }
-  }
-
   function drawStatic() {
     ctx.clearRect(0, 0, W, H);
     var i;
@@ -336,7 +289,6 @@
     var i;
     for (i = 0; i < drops.length; i++) drawDrop(drops[i].x, drops[i].y, drops[i].r, drops[i].a);
     drawSplashes(dt);
-    drawRunners(dt, gust);
     raf = requestAnimationFrame(frame);
   }
 
@@ -364,7 +316,7 @@
       var newW = window.innerWidth;
       var newLandscape = newW > window.innerHeight;
       /* Address-bar collapse changes height only: keep every drop,
-         rivulet and runner exactly where it is. Rebuild only when
+         rivulet exactly where it is. Rebuild only when
          the width genuinely changes or the device rotates. */
       var rebuild = Math.abs(newW - lastW) > 40 || newLandscape !== lastLandscape;
       applySize(rebuild);

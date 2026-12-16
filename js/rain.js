@@ -32,7 +32,7 @@
     return 1 + swell * 0.75 + pulse * 0.45;
   }
   function slantAt(t) {
-    return 0.07 + 0.04 * Math.sin(t * 0.45) + 0.02 * Math.sin(t * 1.7 + 1.3);
+    return 0.16 + 0.10 * Math.sin(t * 0.45) + 0.05 * Math.sin(t * 1.7 + 1.3);
   }
 
   /* ---- field builder (only on first load / real width change) ---- */
@@ -43,7 +43,8 @@
       streaks.push({
         x: rand(-80, W), y: rand(-H, H),
         len: rand(80, 200), v: rand(200, 460),
-        a: rand(0.08, 0.23), w: rand(1, 2.8)
+        a: rand(0.08, 0.23), w: rand(1, 2.8),
+        j: rand(-0.035, 0.035) /* small random angle offset per streak */
       });
     }
   }
@@ -54,11 +55,12 @@
     for (var i = 0; i < streaks.length; i++) {
       var s = streaks[i];
       s.y += s.v * gust * dt;
-      s.x += s.v * slant * gust * dt;
+      var sl = slant + s.j;
+      s.x += s.v * sl * gust * dt;
       if (s.y - s.len > H) { s.y = rand(-120, -10); s.x = rand(-100, W); }
       if (s.x > W + 40) s.x -= W + 120;
       var tailX = s.x, tailY = s.y - s.len;
-      var headX = s.x + s.len * slant, headY = s.y;
+      var headX = s.x + s.len * sl, headY = s.y;
       /* fade the tail out so each streak reads as one falling line */
       var grad = ctx.createLinearGradient(tailX, tailY, headX, headY);
       grad.addColorStop(0, "rgba(222,234,244,0)");

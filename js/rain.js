@@ -42,7 +42,7 @@
     for (var i = 0; i < n; i++) {
       streaks.push({
         x: rand(-80, W), y: rand(-H, H),
-        len: rand(80, 200), v: rand(420, 820),
+        len: rand(80, 200), v: rand(200, 460),
         a: rand(0.08, 0.23), w: rand(1, 2.8)
       });
     }
